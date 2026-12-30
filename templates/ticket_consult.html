@@ -4,6 +4,6 @@
 <section class="panel">
   <div class="panel-heading"><div><h1>Lista de passagens</h1><p>Movimento #{{ row.HPA_Controle|control }}</p></div></div>
   {% include "ticket_table.html" %}
-  <div class="form-footer"><a class="button secondary" data-shortcut="Escape" href="{{ url_for('movements') }}">Esc · Sair</a></div>
+  <div class="form-footer"><a class="button secondary" data-shortcut="Escape" href="{{ url_for('movements') }}"><kbd>Esc</kbd> Sair</a></div>
 </section>
 {% endblock %}

@@ -12,6 +12,6 @@
     {% endfor %}
     <label class="field"><span>Conta <span class="required">*</span></span><select name="conta" required><option value="">Selecione</option>{% for a in accounts %}<option value="{{ a.id }}" {% if request.form.get("conta") == a.id|string %}selected{% endif %}>{{ a.CON_DESCRICAO }}</option>{% endfor %}</select></label>
   </div>
-  <div class="form-footer"><a class="button secondary" href="{{ back }}" data-shortcut="Escape">Esc · Sair</a><button class="button primary" type="submit" data-shortcut="F11">{{ icon('check') }} F11 · Gerar movimento</button></div>
+  <div class="form-footer"><a class="button secondary" href="{{ back }}" data-shortcut="Escape"><kbd>Esc</kbd> Sair</a><button class="button primary" type="submit" data-shortcut="F11"><kbd>F11</kbd> Gerar movimento</button></div>
 </form>
 {% endblock %}

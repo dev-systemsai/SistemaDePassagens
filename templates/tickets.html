@@ -5,7 +5,7 @@
 {% set control = row.HPA_Controle %}
 {% set selling = row.HPA_Situacao == 'Liberado' %}
 {% set back = url_for('movements') %}
-<a href="{{ back }}" class="back-link" {% if not selling %}data-shortcut="Escape"{% endif %}>{{ icon('back') }} Movimento #{{ control|control }}</a>
+<a href="{{ back }}" class="back-link" {% if not selling %}data-shortcut="Escape"{% endif %}>{% if not selling %}<kbd>Esc</kbd>{% else %}{{ icon('back') }}{% endif %} Movimento #{{ control|control }}</a>
 {% if selling %}
 <div class="page-heading"><div class="title-line sale-heading">
   <h1>Venda de passagens</h1>
@@ -65,10 +65,10 @@
     {% include "ticket_table.html" %}
     <div class="ticket-list-actions">
       <form method="post" data-confirm="Confirma o cancelamento da passagem selecionada?">{{ csrf_field() }}
-        <button type="submit" class="button secondary" data-shortcut="F11" data-ticket-action="cancel" disabled>F11 · Cancelar</button>
+        <button type="submit" class="button secondary" data-shortcut="F11" data-ticket-action="cancel" disabled><kbd>F11</kbd> Cancelar</button>
       </form>
       <form method="post">{{ csrf_field() }}
-        <button type="submit" class="button secondary" data-shortcut="F12" data-ticket-action="print" disabled>F12 · Imprimir</button>
+        <button type="submit" class="button secondary" data-shortcut="F12" data-ticket-action="print" disabled><kbd>F12</kbd> Imprimir</button>
       </form>
     </div>
   </div>

@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-heading">
   <div><h1>{{ spec.label }}</h1><p>{{ 'Cadastre as Autorizações e seus vínculos com Motorista, Cobrador e Proprietário.' if slug == 'autorizacoes' else spec.description }}</p></div>
-  {% if (g.tenant or slug == 'empresas') and slug != 'caixa' %}<a class="button primary" data-shortcut="F4" href="{{ url_for('registry_edit', slug=slug) }}">{{ icon('plus') }} Novo registro</a>{% endif %}
+  {% if (g.tenant or slug == 'empresas') and slug != 'caixa' %}<a class="button primary" data-shortcut="F4" href="{{ url_for('registry_edit', slug=slug) }}"><kbd>F4</kbd> Novo registro</a>{% endif %}
 </div>
 <section class="panel">
   <form class="toolbar" method="get"><input type="hidden" name="quantidade" value="{{ size }}">
@@ -14,12 +14,12 @@
   </form>
   {% if slug == 'caixa' %}
   <div class="movement-actions button-row" data-cash-actions>
-    <a class="button secondary" data-shortcut="F10" href="{{ url_for('cash_form') }}">F10 · Gerar movimento</a>
-    <a class="button secondary" data-shortcut="F8" href="{{ url_for('registry_edit', slug=slug) }}">F8 · Incluir movimento</a>
-    <form method="post" data-confirm="Confirma o estorno do movimento selecionado?">{{ csrf_field() }}<button disabled class="button secondary" data-shortcut="F9">F9 · Estornar movimento</button></form>
+    <a class="button secondary" data-shortcut="F10" href="{{ url_for('cash_form') }}"><kbd>F10</kbd> Gerar movimento</a>
+    <a class="button secondary" data-shortcut="F8" href="{{ url_for('registry_edit', slug=slug) }}"><kbd>F8</kbd> Incluir movimento</a>
+    <form method="post" data-confirm="Confirma o estorno do movimento selecionado?">{{ csrf_field() }}<button disabled class="button secondary" data-shortcut="F9"><kbd>F9</kbd> Estornar movimento</button></form>
     <button disabled class="button secondary" data-cash-view="detail">Consultar movimento</button>
-    <button disabled class="button secondary" data-shortcut="F11" data-cash-view="receipt">F11 · Comprovante</button>
-    <a class="button secondary" data-shortcut="Escape" href="{{ url_for('dashboard') }}">Esc · Sair</a>
+    <button disabled class="button secondary" data-shortcut="F11" data-cash-view="receipt"><kbd>F11</kbd> Comprovante</button>
+    <a class="button secondary" data-shortcut="Escape" href="{{ url_for('dashboard') }}"><kbd>Esc</kbd> Sair</a>
   </div>
   {% endif %}
   {% if rows %}

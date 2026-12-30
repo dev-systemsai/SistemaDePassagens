@@ -45,7 +45,7 @@
       ('Escape','Sair',true,url_for('dashboard'),false,''),
       ('F12','Gerar movimento de caixa',closed,url_for('cash_form',control=c),false,'')
     ] %}
-      {% set caption=('Esc' if key=='Escape' else key) ~ ' · ' ~ label %}
+      {% set caption %}<kbd>{{ 'Esc' if key == 'Escape' else key }}</kbd> {{ label }}{% endset %}
       {% if not enabled %}<button class="button secondary small" disabled data-shortcut="{{ key }}">{{ caption }}</button>
       {% elif post %}<form method="post" action="{{ url ~ ('?' ~ request.query_string.decode() if key=='F8' and request.query_string else '') }}" data-confirm="{{ message }}" {% if key=='F3' %}data-delete{% endif %}>{{ csrf_field() }}<input type="hidden" name="origem" value="lista">{% if key=='F3' %}<input type="hidden" name="_confirmado">{% endif %}<button class="button secondary small" data-shortcut="{{ key }}">{{ caption }}</button></form>
       {% else %}<a class="button secondary small" href="{{ url }}" data-shortcut="{{ key }}">{{ caption }}</a>{% endif %}

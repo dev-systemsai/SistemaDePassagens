@@ -42,12 +42,12 @@
 {%- endmacro %}
 {% macro delete_button(action, label='Excluir registro', shortcut='') -%}
 <form method="post" action="{{ action }}" data-confirm="Confirma a exclusão do registro?" data-delete>
-  {{ csrf_field() }}<input type="hidden" name="_confirmado" value=""><button type="submit" class="icon-button danger" title="{{ label }}" aria-label="{{ label }}" {% if shortcut %}data-shortcut="{{ shortcut }}"{% endif %}>{{ icon('trash') }}</button>
+  {{ csrf_field() }}<input type="hidden" name="_confirmado" value=""><button type="submit" class="icon-button danger" title="{{ label }}" aria-label="{{ label }}" {% if shortcut %}data-shortcut="{{ shortcut }}"{% endif %}>{% if shortcut %}<kbd>{{ shortcut }}</kbd>{% else %}{{ icon('trash') }}{% endif %}</button>
 </form>
 {%- endmacro %}
 {% macro action_button(action, label, symbol, cls='secondary', confirmation='', shortcut='') -%}
 <form method="post" action="{{ action }}" {% if confirmation %}data-confirm="{{ confirmation }}"{% endif %}>
-  {{ csrf_field() }}<button type="submit" class="button {{ cls }}" {% if shortcut %}data-shortcut="{{ shortcut }}"{% endif %}>{{ icon(symbol) }}{{ label }}</button>
+  {{ csrf_field() }}<button type="submit" class="button {{ cls }}" {% if shortcut %}data-shortcut="{{ shortcut }}"{% endif %}>{% if shortcut %}<kbd>{{ shortcut }}</kbd>{% else %}{{ icon(symbol) }}{% endif %}{{ label }}</button>
 </form>
 {%- endmacro %}
 {% macro field(f, value, options) -%}
