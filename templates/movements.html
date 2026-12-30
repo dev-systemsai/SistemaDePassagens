@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon, csrf_field, movement_table, record_nav with context %}
+{% block title %}Movimentos · Sistema de Passagens{% endblock %}
+{% block content %}
+<div class="page-heading"><div><h1>Movimentos de passagens</h1><p>Gerencie as viagens, libere a venda e consulte as passagens emitidas.</p></div></div>
+<div class="status-tabs" aria-label="Filtrar por situação">
+  {% for state in ('',) + states %}
+    {% set status_filters = dict(filters, situacao=state, quantidade=size) %}
+    <a class="status-tab {{ 'active' if filters.situacao == state }}" {% if filters.situacao == state %}aria-current="true"{% endif %} href="{{ url_for('movements', **status_filters) }}">
+      <span class="tab-dot {{ {'Aberto':'blue','Liberado':'green','Fechado':'slate','Cancelado':'red'}.get(state,'all') }}"></span>{{ state or 'Todos' }} <strong>{{ stats.get(state,0) if state else stats.values()|sum }}</strong></a>
+  {% endfor %}
+</div>
+<section class="panel">
+  <form method="get" class="filter-form"><input type="hidden" name="quantidade" value="{{ size }}">
+    <div class="toolbar">
+      <label class="search-field">{{ icon('search') }}<input name="q" value="{{ filters.q }}" type="search" placeholder="Buscar controle, autorização ou motorista" aria-label="Buscar movimento"></label>
+      <input type="hidden" name="situacao" value="{{ filters.situacao }}">
+      <button class="button secondary" type="submit">{{ icon('search') }} Pesquisar</button>
+      {% if filters.values()|select|list %}<a class="button quiet" href="{{ url_for('movements') }}">Limpar</a>{% endif %}
+    </div>
+    <details class="filters" {% if filters.data_de or filters.data_ate or filters.controle_de or filters.controle_ate or filters.hora_de or filters.hora_ate or filters.autorizacao or filters.usuario %}open{% endif %}>
+      <summary>{{ icon('filter') }} Filtros avançados</summary>
+      <div class="filters-grid">
+      {% for name,label,kind in [('controle_de','Controle inicial','number'),('controle_ate','Controle final','number'),('data_de','Data inicial','date'),('data_ate','Data final','date'),('hora_de','Hora inicial','time'),('hora_ate','Hora final','time'),('autorizacao','Autorização','text'),('usuario','Usuário','text')] %}
+      <label class="field"><span>{{ label }}</span><input type="{{ kind }}" name="{{ name }}" value="{{ filters[name] }}"></label>
+      {% endfor %}
+      </div>
+    </details>
+  </form>
+  {% for r in rows or [none] %}
+    {% set c=r.HPA_Controle if r else 0 %}
+    {% set state=r.HPA_Situacao if r else '' %}
+    {% set released=state=='Liberado' %}
+    {% set closed=state=='Fechado' %}
+    <template id="actions-{{ c }}">
+    {% for key,label,enabled,url,post,message in [
+      ('F4','Incluir',true,url_for('movement_edit'),false,''),
+      ('F6','Alterar',state=='Aberto' or released,url_for('movement_edit',control=c),false,''),
+      ('F7','Imprimir',released or state=='Fechado',url_for('movement_print',control=c),false,''),
+      ('F8','Fechar' if released else 'Liberar',released or state=='Aberto',url_for('movement_action',control=c,action='fechar' if released else 'liberar'),true,'Deseja fechar o movimento e encerrar a venda?' if released else ''),
+      ('F9','Venda de passagens',released,url_for('ticket_list',control=c),false,''),
+      ('F10','Cancelar',closed,url_for('movement_action',control=c,action='cancelar'),true,'Confirma o cancelamento do movimento e das passagens emitidas?'),
+      ('F11','Consultar passagens',r,url_for('ticket_list',control=c,consulta=1),false,''),
+      ('F3','Excluir',state=='Aberto',url_for('movement_action',control=c,action='excluir'),true,'Confirma a exclusão do registro?'),
+      ('Escape','Sair',true,url_for('dashboard'),false,''),
+      ('F12','Gerar movimento de caixa',closed,url_for('cash_form',control=c),false,'')
+    ] %}
+      {% set caption=('Esc' if key=='Escape' else key) ~ ' · ' ~ label %}
+      {% if not enabled %}<button class="button secondary small" disabled data-shortcut="{{ key }}">{{ caption }}</button>
+      {% elif post %}<form method="post" action="{{ url ~ ('?' ~ request.query_string.decode() if key=='F8' and request.query_string else '') }}" data-confirm="{{ message }}" {% if key=='F3' %}data-delete{% endif %}>{{ csrf_field() }}<input type="hidden" name="origem" value="lista">{% if key=='F3' %}<input type="hidden" name="_confirmado">{% endif %}<button class="button secondary small" data-shortcut="{{ key }}">{{ caption }}</button></form>
+      {% else %}<a class="button secondary small" href="{{ url }}" data-shortcut="{{ key }}">{{ caption }}</a>{% endif %}
+    {% endfor %}
+    </template>
+  {% endfor %}
+  <div class="movement-actions button-row"></div>
+  {% if rows %}
+  <div class="journey-layout">
+    <div class="table-scroll"><table class="movement-table">
+      <thead><tr><th>Controle</th><th>Data</th><th>Hora Saída</th><th>Autorização</th><th class="right">Valor líquido</th><th>Situação</th></tr></thead>
+      <tbody>{% for r in rows %}<tr data-movement-row>
+        <td><input type="radio" name="movimento" value="{{ r.HPA_Controle }}" aria-label="Selecionar movimento {{ r.HPA_Controle }}" {% if loop.first %}checked{% endif %}><a class="code-link" href="{{ url_for('ticket_list', control=r.HPA_Controle) }}">#{{ r.HPA_Controle|control }}</a></td>
+        <td>{{ r.HPA_Data|brdate }}</td><td>{{ r.HPA_HoraSaida|brtime }}</td><td>{{ r.autorizacao }}</td>
+        <td class="right money">{{ r.HPA_ValorMovimento|brl }}</td><td>{{ badge(r.HPA_Situacao) }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <aside class="journey-detail" aria-label="Detalhes do movimento selecionado">
+      {% for r in rows %}<section data-journey="{{ r.HPA_Controle }}" {% if not loop.first %}hidden{% endif %}>
+        <h2>Movimento #{{ r.HPA_Controle|control }}</h2>
+        <dl class="stat-list">
+          <div><dt>Motorista</dt><dd>{{ r.HPA_NomeMotorista }}</dd></div>
+          <div><dt>Cobrador</dt><dd>{{ r.HPA_NomeCobrador or '—' }}</dd></div>
+          <div><dt>Taxa Associação</dt><dd>{{ r.HPA_TaxaAssociacao|brl }}</dd></div>
+          <div class="journey-fees"><dt>Taxa Extra</dt><dd><span>{{ r.HPA_TaxaAdicional|brl }}</span><span><span class="receivable-label">A Receber</span> {{ receivable(r)|brl }}</span></dd></div>
+          <div><dt>Observação</dt><dd>{{ r.HPA_Observacao or '—' }}</dd></div>
+        </dl>
+        <h3>Controle de passagens</h3>
+        <dl class="stat-list">
+          {% for label,value in [('Vagas do veículo',r.HPA_QtdeVagas),('Reservas',r.HPA_QtdeVagasReser),('Disponíveis para venda',r.HPA_QtdeVagasDisp),('Vendidas',r.HPA_QtdePassVendidas),('Restantes',r.HPA_QtdeVagasDisp-r.HPA_QtdePassVendidas)] %}
+          <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+          {% endfor %}
+        </dl>
+      </section>{% endfor %}
+    </aside>
+  </div>
+  {% else %}{{ movement_table(rows) }}{% endif %}
+  <div class="movement-actions button-row"></div>
+  {{ record_nav('movements', page, count, filters, size, sizes) }}
+</section>
+{% endblock %}

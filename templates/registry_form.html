@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf_field, field with context %}
+{% block title %}{{ spec.singular }} · Sistema de Passagens{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('registry_list', slug=slug) }}">{{ icon('back') }} {{ spec.label }}</a>
+<div class="page-heading"><div><h1>{{ 'Editar' if row else 'Cadastrar' }} {{ spec.singular|lower }}</h1><p>{{ spec.description }}</p></div></div>
+{% if error %}<div class="alert erro" role="alert">{{ error }}</div>{% endif %}
+<form method="post" class="panel form-panel" {% if slug == 'caixa' %}data-account-totals='{{ account_totals|tojson }}'{% endif %}>
+  {{ csrf_field() }}<div class="panel-heading"><h2>Dados do registro</h2></div>
+  <div class="form-grid">
+    {% set purpose = row.A01_Identificacao if row and slug == 'parametros' else request.form.get('finalidade') %}
+    {% if parameter_types and not row %}
+    <label class="field"><span>Finalidade</span>
+      <select name="finalidade">
+        <option value="">Parâmetro personalizado</option>
+        {% for name, label in parameter_types.items() %}
+          <option value="{{ name }}" {% if purpose == name %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% for f in spec.fields %}
+      {% if f.name == 'A01_Conteudo' and (not row or purpose == 'P006_CAT_PADRAO') %}
+        {% set selected_category = request.form.get('categoria', values.get(f.name, '')) %}
+        <label class="field" data-category {% if purpose != 'P006_CAT_PADRAO' %}hidden{% endif %}>
+          <span>Categoria padrão</span>
+          <select name="categoria">
+            <option value="">Sem categoria</option>
+            {% for key, label in options.categorias.items() %}
+              <option value="{{ key }}" {% if key|string == selected_category|string %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if not row %}<div data-content {% if purpose == 'P006_CAT_PADRAO' %}hidden{% endif %}>{{ field(f, values.get(f.name,''), {}) }}</div>{% endif %}
+      {% elif f.name in ('MCA_CODG_CONTA','MCA_CODG_CONTA_DEST') %}
+        <div data-account-field>{{ field(f, values.get(f.name,''), options.get(f.name,{})) }}
+          <small class="muted" aria-live="polite">Saldo da conta: <span>—</span></small>
+        </div>
+      {% else %}
+        {{ field(f, values.get(f.name,''), options.get(f.name,{})) }}
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% if spec.additional_fields %}
+  <details class="filters" {% if error %}open{% endif %}>
+    <summary>Dados fiscais e complementares</summary>
+    <div class="form-grid">
+      {% for f in spec.additional_fields %}{{ field(f, values.get(f.name,''), options.get(f.name,{})) }}{% endfor %}
+    </div>
+  </details>
+  {% endif %}
+  <div class="form-footer"><a class="button secondary" href="{{ url_for('registry_list', slug=slug) }}">Voltar</a><button class="button primary" type="submit">{{ icon('check') }} Salvar registro</button></div>
+</form>
+{% endblock %}

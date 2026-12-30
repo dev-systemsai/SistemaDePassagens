@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon with context %}
+{% block title %}Página indisponível · Sistema de Passagens{% endblock %}
+{% macro error_content() %}
+<div class="empty"><div class="empty-icon">{{ icon('info') }}</div><h1>Erro {{ code }}</h1><p>{{ message }}</p><a class="button primary" href="{{ url_for('dashboard') }}">Voltar ao início</a></div>
+{% endmacro %}
+{% block content %}<div class="panel">{{ error_content() }}</div>{% endblock %}
+{% block standalone %}<main class="error-page">{{ error_content() }}</main>{% endblock %}

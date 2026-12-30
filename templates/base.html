@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132c26">
+  <title>{% block title %}Sistema de Passagens{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% from 'macros.html' import icon, csrf_field with context %}
+{% macro powered_by() %}<footer class="powered-by"><span lang="en">Powered by</span><img src="{{ url_for('static', filename='devsystems-ai.png') }}" alt="devsystemsAI"></footer>{% endmacro %}
+{% if g.user and not print_layout %}
+<div class="shell">
+  <button class="mobile-overlay" aria-label="Fechar menu" data-menu-close hidden></button>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-heading">
+      <button type="button" class="icon-button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Recolher menu"><span class="panel-symbol" aria-hidden="true"></span></button>
+      <a class="brand" href="{{ url_for('dashboard') }}">Sistema de<br><strong>Passagens</strong></a>
+    </div>
+    <nav aria-label="Navegação principal">
+      <div class="nav-group">
+        <p class="nav-label">OPERAÇÃO</p>
+        <a class="nav-link {{ 'selected' if active == 'dashboard' }}" {% if active == 'dashboard' %}aria-current="page"{% endif %} href="{{ url_for('dashboard') }}">{{ icon('grid') }} Visão geral</a>
+        <a class="nav-link {{ 'selected' if active == 'movimentos' }}" {% if active == 'movimentos' %}aria-current="page"{% endif %} href="{{ url_for('movements') }}">{{ icon('ticket') }} Movimentos de passagens</a>
+      </div>
+      {% for heading, slugs in nav_groups if heading != 'ADMINISTRAÇÃO' or g.is_admin %}
+      <div class="nav-group">
+        <p class="nav-label">{{ heading }}</p>
+        {% for slug in slugs %}
+        <a class="nav-link {{ 'selected' if active == slug }}" {% if active == slug %}aria-current="page"{% endif %} href="{{ url_for('registry_list', slug=slug) }}">{{ icon(registries[slug].icon) }} {{ registries[slug].label }}</a>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-footer"><form method="post" action="{{ url_for('logout') }}">{{ csrf_field() }}<button type="submit" class="nav-link">{{ icon('exit') }} Sair do sistema</button></form></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left"><button type="button" class="icon-button menu-toggle" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false" data-menu-toggle>{{ icon('menu') }}</button>
+      <span class="top-label">{{ 'Operação' if active in ('dashboard','movimentos') else 'Cadastros' }}</span><span class="crumb-divider">/</span><strong>{{ 'Visão geral' if active == 'dashboard' else 'Movimentos' if active == 'movimentos' else registries[active].label if active in registries else 'Sistema' }}</strong></div>
+      <div class="topbar-right">
+        {% if g.companies %}<form class="tenant-form" action="{{ url_for('switch_company') }}" method="post">
+          {{ csrf_field() }}<input type="hidden" name="origem" value="{{ active }}">
+          {{ icon('building') }}<select name="empresa" aria-label="Empresa ativa" data-switch-company>{% for c in g.companies %}<option value="{{ c.id }}" {% if c.id == g.tenant %}selected{% endif %}>{{ c.B01_Nome_Fantasia }}</option>{% endfor %}</select>
+          <noscript><button type="submit">Trocar</button></noscript>
+        </form>{% endif %}
+        <div class="profile"><span class="avatar">{{ g.user.nome[:1]|upper }}</span><div><strong>{{ g.user.nome }}</strong><span>{{ 'Administrador' if g.is_admin else 'Operador' }}</span></div></div>
+      </div>
+    </header>
+    <main class="content" id="conteudo">
+      {% for kind, message in get_flashed_messages(with_categories=true) %}{% if kind == "conflito_liberacao" %}
+      <dialog class="confirm-dialog" data-release-alert aria-label="Erro na liberação do movimento"><h2>Já existe um Movimento Liberado!</h2><p>{{ message.splitlines()|last }}</p><form method="dialog"><button class="button primary" autofocus>OK</button></form></dialog>
+      {% else %}<div class="alert {{ kind }}" role="status">{{ icon('info') }} {{ message }}</div>{% endif %}{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    {{ powered_by() }}
+  </div>
+</div>
+{% else %}
+  {% block standalone %}{% endblock %}
+  {% if not print_layout %}{{ powered_by() }}{% endif %}
+{% endif %}
+<dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="confirm-icon">{{ icon('warning') }}</div><h2 id="confirm-title"></h2>
+  <div class="button-row"><button class="button secondary" type="button" data-decline>Voltar</button><button class="button danger-fill" type="button" data-accept>Confirmar</button></div>
+</dialog>
+</body>
+</html>

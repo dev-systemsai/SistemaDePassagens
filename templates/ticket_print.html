@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% set print_layout = true %}
+{% from "macros.html" import csrf_field, icon with context %}
+{% block title %}Passagem {{ ticket.DPA_NoPassagem|control }} · Sistema de Passagens{% endblock %}
+{% block standalone %}
+<main class="print-page" {% if auto_print %}data-auto-print{% endif %}>
+  <div class="print-tools"><a class="button secondary" href="{{ url_for('ticket_list', control=row.HPA_Controle) }}">{{ icon('back') }} Voltar às passagens</a>
+    {% if saved %}<a class="button secondary" download href="{{ url_for('receipt_download', control=row.HPA_Controle, sequence=ticket.DPA_Sequencia) }}">Baixar PDF da emissão original</a>{% endif %}
+    <form method="post" action="{{ url_for('ticket_action', control=row.HPA_Controle, sequence=ticket.DPA_Sequencia, action='imprimir') }}">{{ csrf_field() }}<button class="button primary" type="submit">{{ icon('print') }} Imprimir passagem</button></form>
+  </div>
+  <article class="receipt">
+    <header><h1>{{ g.company.B01_Nome_Fantasia }}</h1><p>{{ g.company.B01_Razao_Social }}</p><p>{{ g.company.B01_Endereco }}{% if g.company.B01_CEP %} | {{ '%08d'|format(g.company.B01_CEP) }}{% endif %}</p>
+      <p>{% if cnpj %}CNPJ {{ cnpj }}<br>{% endif %}{{ g.company.B01_Telefone }} · {{ g.company.B01_Cidade }}-{{ g.company.B01_UF }}</p></header>
+    {% if ticket.DPA_Situacao == 'Cancelada' %}<p class="receipt-canceled">PASSAGEM CANCELADA</p>{% endif %}
+    <dl>
+      <div><dt>Embarque</dt><dd>{{ row.HPA_Data|brdate }} · {{ row.HPA_HoraSaida|brtime }}</dd></div>
+      <div><dt>Passagem</dt><dd>{{ ticket.DPA_NoPassagem|control }}</dd></div>
+      <div><dt>Atendente</dt><dd>{{ ticket.DPA_UsuarioInc }}</dd></div>
+      <div><dt>Carro</dt><dd>{{ row.autorizacao }}</dd></div>
+      <div><dt>Proprietário</dt><dd>{{ row.PRO_Nome }}</dd></div>
+      <div><dt>Origem</dt><dd>{{ g.company.B01_Cidade }}</dd></div>
+      <div><dt>Destino</dt><dd>{{ ticket.ROT_Descricao }}</dd></div>
+      <div><dt>Valor</dt><dd>{{ ticket.DPA_ValorPassagem|brl }}</dd></div>
+      <div><dt>Pagamento</dt><dd>{{ payments.get(ticket.DPA_FormaPagto,'—') }}</dd></div>
+      <div><dt>Emissão</dt><dd>{{ ticket.DPA_DataInc|brdate }} · {{ ticket.DPA_HoraInc|brtime }}</dd></div>
+    </dl>
+    {% if ticket.DPA_PromocaoIdaVolta == 'S' %}<p class="receipt-caption">Passagem promocional com indicação de ida e volta.</p>{% endif %}
+    {% if decree %}<p class="receipt-caption">{{ decree }}</p>{% endif %}
+  </article>
+</main>
+{% endblock %}

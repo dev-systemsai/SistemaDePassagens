@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, icon, movement_table with context %}
+{% block title %}Visão geral · Sistema de Passagens{% endblock %}
+{% block content %}
+{% if g.company %}
+<section class="hero">
+  <div class="hero-copy"><div class="hero-eyebrow"><i></i> {{ g.company.B01_Nome_Fantasia }} <span>·</span> {{ g.company.B01_Cidade }}/{{ g.company.B01_UF }}</div>
+  <h1>Visão geral</h1><p>Acompanhe as viagens e a emissão de passagens da sua empresa.</p></div>
+  <a href="{{ url_for('movement_edit') }}" class="button hero-button">{{ icon('plus') }} Novo movimento</a>
+</section>
+<div class="section-heading"><h2>Operação de hoje</h2><span class="date-label">{{ icon('calendar') }} {{ today|brdate }}</span></div>
+<div class="metrics">
+  {% for symbol,tone,label,value,support in [
+     ('route','mint','Movimentos',metrics.movements,'Viagens programadas para hoje'),
+     ('ticket','blue','Passagens emitidas',metrics.tickets,'Bilhetes ativos nas viagens de hoje'),
+     ('wallet','amber','Valor líquido',metrics.revenue|brl,'Total das passagens após taxas de pagamento'),
+     ('check','violet','Liberados',released,'Movimentos disponíveis para venda')] %}
+  <article class="metric"><div class="metric-top"><span class="metric-icon {{ tone }}">{{ icon(symbol) }}</span><span>{{ label }}</span></div><strong>{{ value }}</strong><p>{{ support }}</p></article>
+  {% endfor %}
+</div>
+<div class="dashboard-grid">
+  <section class="panel chart-panel">
+    <div class="panel-heading"><div><h2>Passagens emitidas</h2><p>Últimos 7 dias de embarque</p></div><span class="chart-key"><i></i> Passagens</span></div>
+    <div class="chart-scroll"><div class="chart" role="list" aria-label="Passagens emitidas por data">
+      {% for day,quantity,height in chart %}<div class="chart-col {{ 'current' if loop.last }}" role="listitem" aria-label="{{ day|brdate }}: {{ quantity }} passagens"><div class="bar-track"><div class="bar" style="--height:{{ height }}%"><span>{{ quantity }}</span></div></div><span>{{ (day|brdate)[:5] }}</span></div>{% endfor %}
+    </div></div>
+  </section>
+  <section class="panel quick-panel">
+    <div class="panel-heading"><div><h2>Acesso rápido</h2><p>Rotinas da bilheteria</p></div></div>
+    <div class="quick-links">
+      <a href="{{ url_for('movements', situacao='Liberado') }}"><span class="metric-icon mint">{{ icon('ticket') }}</span><span><strong>Venda de passagens</strong><small>Viagens liberadas para emissão</small></span>{{ icon('chevron') }}</a>
+      <a href="{{ url_for('registry_list', slug='rotas') }}"><span class="metric-icon blue">{{ icon('route') }}</span><span><strong>Consultar rotas</strong><small>Destinos e valores das passagens</small></span>{{ icon('chevron') }}</a>
+      <a href="{{ url_for('registry_list', slug='caixa') }}"><span class="metric-icon amber">{{ icon('wallet') }}</span><span><strong>Consultar caixa</strong><small>Lançamentos da empresa</small></span>{{ icon('chevron') }}</a>
+    </div>
+  </section>
+</div>
+<section class="panel recent-panel">
+  <div class="panel-heading split"><div><h2>Movimentos recentes</h2><p>Últimas viagens registradas</p></div><a class="button secondary small" href="{{ url_for('movements') }}">Ver movimentos {{ icon('arrow') }}</a></div>
+  {{ movement_table(rows) }}
+</section>
+{% else %}
+<div class="page-heading"><div><h1>Visão geral</h1><p>Você ainda não possui uma empresa ativa.</p></div>{% if g.is_admin %}<a class="button primary" href="{{ url_for('registry_edit', slug='empresas') }}">{{ icon('plus') }} Nova empresa</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

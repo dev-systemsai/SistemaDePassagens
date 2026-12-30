@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge, delete_button, csrf_field, empty, record_nav with context %}
+{% block title %}{{ spec.label }} · Sistema de Passagens{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{{ spec.label }}</h1><p>{{ 'Cadastre as Autorizações e seus vínculos com Motorista, Cobrador e Proprietário.' if slug == 'autorizacoes' else spec.description }}</p></div>
+  {% if (g.tenant or slug == 'empresas') and slug != 'caixa' %}<a class="button primary" data-shortcut="F4" href="{{ url_for('registry_edit', slug=slug) }}">{{ icon('plus') }} Novo registro</a>{% endif %}
+</div>
+<section class="panel">
+  <form class="toolbar" method="get"><input type="hidden" name="quantidade" value="{{ size }}">
+    <label class="search-field">{{ icon('search') }}<input type="search" name="q" value="{{ search }}" placeholder="Pesquisar em {{ spec.label|lower }}" aria-label="Pesquisar em {{ spec.label|lower }}"></label>
+    <button class="button secondary" type="submit">Pesquisar</button>
+    {% if search %}<a class="button quiet" href="{{ url_for('registry_list', slug=slug, quantidade=size) }}">Limpar</a>{% endif %}
+  </form>
+  {% if slug == 'caixa' %}
+  <div class="movement-actions button-row" data-cash-actions>
+    <a class="button secondary" data-shortcut="F10" href="{{ url_for('cash_form') }}">F10 · Gerar movimento</a>
+    <a class="button secondary" data-shortcut="F8" href="{{ url_for('registry_edit', slug=slug) }}">F8 · Incluir movimento</a>
+    <form method="post" data-confirm="Confirma o estorno do movimento selecionado?">{{ csrf_field() }}<button disabled class="button secondary" data-shortcut="F9">F9 · Estornar movimento</button></form>
+    <button disabled class="button secondary" data-cash-view="detail">Consultar movimento</button>
+    <button disabled class="button secondary" data-shortcut="F11" data-cash-view="receipt">F11 · Comprovante</button>
+    <a class="button secondary" data-shortcut="Escape" href="{{ url_for('dashboard') }}">Esc · Sair</a>
+  </div>
+  {% endif %}
+  {% if rows %}
+  <div class="table-scroll"><table>
+    <thead><tr>
+    {% if slug == 'suspensoes' %}<th>Pessoa ou Autorização</th>{% endif %}
+    {% for name in spec.columns %}<th>{{ 'Duração em Dias' if name == 'SUS_QtdeDias' else 'Nº de vagas' if name == 'AUT_QtdeVagas' else fields[name].label if name in fields else 'Término' }}</th>{% endfor %}
+    {% if slug == 'contas' %}<th>Saldo atual</th>{% endif %}<th class="right">Ações</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      {% if slug == 'suspensoes' %}
+        {% set target = suspension_targets[row.SUS_TipoPessoa - 1] %}
+        <td><a class="code-link" href="{{ url_for('registry_edit', slug=slug, key=row.id) }}">{{ options[target].get(row[target], '—') }}</a></td>
+      {% endif %}
+      {% for name in spec.columns %}
+      {% set f = fields.get(name) %}{% set value = row[name] %}
+      <td>{% if slug == 'caixa' and loop.first %}<input type="radio" name="cash-row" aria-label="Selecionar movimento {{ row.id }}" data-reverse="{{ url_for('reverse_cash',key=row.id) }}" data-detail="{{ url_for('cash_detail',key=row.id) }}" data-receipt="{{ url_for('cash_detail',key=row.id,comprovante=1) }}" data-eligible="{{ 1 if row.MCA_TIPO_MOVTO in ('E','S') and row.MCA_SITUACAO == 'Ativo' and not row.estorno_de else 0 }}" {% if loop.first and row.id == rows[0].id %}checked{% endif %}>{% endif %}{% if value is none or value == '' %}—{% elif f and f.label == 'Situação' %}{{ badge(value) }}
+        {% elif f and f.kind in ('money','balance') %}<span class="money">{{ value|brl }}</span>
+        {% elif not f or f.kind == 'date' %}{{ value|brdate }}
+        {% elif name in options %}{{ options[name].get(value, '—') }}
+        {% elif name == ("AUT_Numero" if slug == "autorizacoes" else spec.title) %}<a class="code-link" {% if slug in ('motoristas', 'cobradores', 'proprietarios') %}data-driver-tip="driver-{{ row.id }}" aria-describedby="driver-{{ row.id }}"{% endif %} href="{{ url_for('registry_edit', slug=slug, key=row.id) }}">{{ value }}</a>
+          {% if slug in ('motoristas', 'cobradores', 'proprietarios') %}
+          <div class="driver-tip" role="tooltip" id="driver-{{ row.id }}" hidden>
+            <strong>{{ value }}</strong>
+            <dl>{% for field in spec.fields if field.name != name and row[field.name] %}
+              <dt>{{ field.label }}</dt><dd>{{ row[field.name] }}</dd>
+            {% endfor %}</dl>
+          </div>
+          {% endif %}
+        {% else %}{{ value }}{% endif %}</td>
+      {% endfor %}
+      {% if slug == 'contas' %}<td class="money">{{ balances[row.id]|brl }}</td>{% endif %}
+      <td><div class="row-buttons"><a class="icon-button" aria-label="Editar registro" title="Editar registro" href="{{ url_for('registry_edit', slug=slug, key=row.id) }}">{{ icon('edit') }}</a>{% if slug != 'caixa' %}{{ delete_button(url_for('registry_delete', slug=slug, key=row.id)) }}{% endif %}</div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty(spec.icon,'Nenhum registro encontrado','Cadastre um registro ou revise o termo pesquisado.') }}{% endif %}
+  {{ record_nav('registry_list', page, count, {'q':search}, size, sizes, {'slug':slug}) }}
+</section>
+{% endblock %}

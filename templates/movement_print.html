@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% set print_layout = true %}
+{% from "macros.html" import icon, badge with context %}
+{% block title %}Resumo de viagem · Sistema de Passagens{% endblock %}
+{% block standalone %}
+<main class="print-page report">
+  <div class="print-tools"><a class="button secondary" href="{{ url_for('movements') }}">{{ icon('back') }} Voltar aos movimentos</a><button class="button primary" type="button" data-print>{{ icon('print') }} Imprimir resumo</button></div>
+  <article class="panel report-body">
+    <div class="panel-heading"><div><h1>Resumo da viagem #{{ row.HPA_Controle|control }}</h1><p>{{ g.company.B01_Nome_Fantasia }} · {{ row.HPA_Data|brdate }} às {{ row.HPA_HoraSaida|brtime }} · {{ row.autorizacao }}</p></div>{{ badge(row.HPA_Situacao) }}</div>
+    <dl class="detail-list"><div><dt>Motorista</dt><dd>{{ row.HPA_NomeMotorista }}</dd></div><div><dt>Cobrador</dt><dd>{{ row.HPA_NomeCobrador or '—' }}</dd></div>
+      <div><dt>Bilhetes ativos</dt><dd>{{ row.HPA_QtdePassVendidas }}</dd></div><div><dt>Vagas do veículo</dt><dd>{{ row.HPA_QtdeVagas }}</dd></div>
+      <div><dt>Soma líquida das passagens</dt><dd>{{ row.HPA_ValorMovimento|brl }}</dd></div><div><dt>A receber</dt><dd>{{ receivable|brl }}</dd></div></dl>
+    {% include "ticket_table.html" %}
+  </article>
+</main>
+{% endblock %}

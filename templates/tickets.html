@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge, csrf_field, empty, route_choices, payment_choices with context %}
+{% block title %}Passagens · Sistema de Passagens{% endblock %}
+{% block content %}
+{% set control = row.HPA_Controle %}
+{% set selling = row.HPA_Situacao == 'Liberado' %}
+{% set back = url_for('movements') %}
+<a href="{{ back }}" class="back-link" {% if not selling %}data-shortcut="Escape"{% endif %}>{{ icon('back') }} Movimento #{{ control|control }}</a>
+{% if selling %}
+<div class="page-heading"><div class="title-line sale-heading">
+  <h1>Venda de passagens</h1>
+  <span>| Autorização {{ row.autorizacao }}</span>
+  <span>| Data: {{ row.HPA_Data|brdate }}</span>
+  <span>| Hora: {{ row.HPA_HoraSaida|brtime }}</span>
+  <span class="sale-status"><span aria-hidden="true">|</span> {{ badge(row.HPA_Situacao) }}</span>
+</div></div>
+{% else %}
+<div class="page-heading"><div><div class="title-line"><h1>Consulta de passagens</h1>{{ badge(row.HPA_Situacao) }}</div>
+<p>{{ row.HPA_Data|brdate }} às {{ row.HPA_HoraSaida|brtime }} · Autorização {{ row.autorizacao }}</p></div>
+</div>
+{% endif %}
+<div class="sales-grid {{ 'selling' if selling }}">
+  {% if selling %}
+  <section class="panel">
+    <div class="panel-heading"><h2>Rotas disponíveis</h2>{{ icon('route') }}</div>
+    <form id="quick-sale" method="post" action="{{ url_for('ticket_edit', control=control) }}">
+      {{ csrf_field() }}<input type="hidden" name="emissao" value="{{ issuance }}">
+      {% if routes %}
+        {{ route_choices(routes, 'DPA_CodgRota', selected, focus=true) }}
+
+      {% else %}
+        {{ empty('route','Nenhuma rota ativa','Ative uma rota para emitir passagens.') }}
+      {% endif %}
+    </form>
+  </section>
+  <section class="panel sale-actions">
+    <div class="panel-heading"><h2>Forma de pagamento</h2>{{ icon('card') }}</div>
+    {{ payment_choices(disabled=not routes or remaining <= 0) }}
+    <small class="muted">Taxa cartão {{ card_fee|brl }} · Taxa parceiro {{ partner_fee|brl }}</small>
+    <div class="reserve-actions">
+      {% for action, label, key, disabled in [('reservar','Reserva +','F9',remaining <= 0), ('desreservar','Reserva −','F10',row.HPA_QtdeVagasReser <= 0)] %}
+      <form method="post" action="{{ url_for('movement_action', control=control, action=action) }}">
+        {{ csrf_field() }}<input type="hidden" name="origem" value="passagens">
+        <button class="button secondary" type="submit" data-shortcut="{{ key }}" aria-keyshortcuts="{{ key }}"
+                {% if disabled %}disabled{% endif %}><kbd aria-hidden="true">{{ key }}</kbd> {{ label }}</button>
+      </form>
+      {% endfor %}
+    </div>
+    <a class="button quiet" href="{{ back }}" data-shortcut="Escape" aria-keyshortcuts="Escape"><kbd aria-hidden="true">Esc</kbd> Sair</a>
+  </section>
+  {% endif %}
+  <section class="panel"><div class="panel-heading"><h2>Controle de vagas</h2>{{ icon('users') }}</div>
+  <dl class="stat-list"><div><dt>Vagas do veículo</dt><dd>{{ row.HPA_QtdeVagas }}</dd></div><div><dt>Reservas</dt><dd>{{ row.HPA_QtdeVagasReser }}</dd></div>
+    <div><dt>Disponíveis para venda</dt><dd>{{ row.HPA_QtdeVagasDisp }}</dd></div><div><dt>Vendidas</dt><dd>{{ row.HPA_QtdePassVendidas }}</dd></div>
+    <div class="stat-total"><dt>Restantes</dt><dd>{{ remaining }}</dd></div>
+    <div class="stat-total"><dt>Soma das Passagens</dt><dd>{{ total_payable|brl }}</dd></div></dl>
+  {% if selling and remaining <= 0 %}<p class="sold-out" role="status">Sem vagas disponíveis para emissão.</p>{% endif %}
+  </section>
+</div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Lista de passagens</h2><p>{{ row.HPA_QtdePassVendidas }} emitida(s) · {{ row.HPA_ValorMovimento|brl }} líquido</p></div></div>
+  {% if receipt %}<a hidden data-receipt-download download href="{{ url_for('receipt_download', control=control, sequence=receipt) }}">Baixar comprovante em PDF</a>{% endif %}
+  <div class="ticket-worklist" data-ticket-worklist>
+    {% set selectable_tickets = true %}
+    {% include "ticket_table.html" %}
+    <div class="ticket-list-actions">
+      <form method="post" data-confirm="Confirma o cancelamento da passagem selecionada?">{{ csrf_field() }}
+        <button type="submit" class="button secondary" data-shortcut="F11" data-ticket-action="cancel" disabled>F11 · Cancelar</button>
+      </form>
+      <form method="post">{{ csrf_field() }}
+        <button type="submit" class="button secondary" data-shortcut="F12" data-ticket-action="print" disabled>F12 · Imprimir</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel"><div class="panel-heading"><h1>{{ 'Comprovante' if receipt else 'Movimento de caixa' }} #{{ row.id }}</h1></div>
+<dl class="stat-list{% if not receipt %} cash-detail-fields{% endif %}">{% for f in spec.fields if row[f.name] is not none %}<div><dt>{{ f.label }}</dt><dd>{% if f.kind == 'money' %}{{ row[f.name]|brl }}{% elif f.kind == 'date' %}{{ row[f.name]|brdate }}{% elif f.name in options %}{{ options[f.name].get(row[f.name],row[f.name]) }}{% else %}{{ row[f.name] }}{% endif %}</dd></div>{% endfor %}</dl></section>
+<div class="print-tools"><a class="button secondary" data-shortcut="Escape" href="{{ url_for('registry_list',slug='caixa') }}">Voltar ao caixa</a>{% if receipt %}<button class="button primary" data-print>Imprimir</button>{% endif %}</div>
+{% endblock %}

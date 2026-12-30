@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, badge, action_button, delete_button with context %}
+{% block title %}Movimento {{ row.HPA_Controle|control }} · Sistema de Passagens{% endblock %}
+{% block content %}
+{% set control = row.HPA_Controle %}{% set state = row.HPA_Situacao %}
+<a href="{{ url_for('movements') }}" class="back-link" data-shortcut="Escape">{{ icon('back') }} Movimentos de passagens</a>
+<div class="page-heading">
+  <div><div class="title-line"><h1>Movimento #{{ control|control }}</h1>{{ badge(state) }}</div><p>{{ row.HPA_Data|brdate }} às {{ row.HPA_HoraSaida|brtime }} · Autorização {{ row.autorizacao }}</p></div>
+  <div class="button-row">
+    {% if state in ('Aberto','Liberado') %}<a class="button secondary" data-shortcut="F6" href="{{ url_for('movement_edit', control=control) }}">{{ icon('edit') }} Alterar</a>{% endif %}
+    {% if state == 'Aberto' %}
+    {{ action_button(url_for('movement_action', control=control, action='liberar'), 'Liberar venda', 'check', 'primary', shortcut='F8') }}
+    {% endif %}
+    <a class="button {{ 'primary' if state == 'Liberado' else 'secondary' }}" data-shortcut="{{ 'F9' if state == 'Liberado' else 'F11' }}" href="{{ url_for('ticket_list', control=control) }}">{{ icon('ticket') }} {{ 'Venda de passagens' if state == 'Liberado' else 'Consultar passagens' }}</a>
+  </div>
+</div>
+<div class="detail-grid">
+  <section class="panel"><div class="panel-heading"><h2>Dados da viagem</h2><span class="vehicle-code">{{ row.AUT_PlacaCarro }}</span></div>
+    <dl class="detail-list">
+      <div><dt>Motorista</dt><dd>{{ row.HPA_NomeMotorista }}</dd></div><div><dt>Cobrador</dt><dd>{{ row.HPA_NomeCobrador or '—' }}</dd></div>
+      <div><dt>Proprietário</dt><dd>{{ row.PRO_Nome }}</dd></div><div><dt>Usuário</dt><dd>{{ row.HPA_UsuarioInc }}</dd></div>
+      <div class="wide"><dt>Observação</dt><dd>{{ row.HPA_Observacao or '—' }}</dd></div>
+    </dl>
+  </section>
+  <section class="panel"><div class="panel-heading"><h2>Controle de passagens</h2>{{ icon('ticket') }}</div>
+    <dl class="stat-list">
+      <div><dt>Vagas do veículo</dt><dd>{{ row.HPA_QtdeVagas }}</dd></div><div><dt>Reservas</dt><dd>{{ row.HPA_QtdeVagasReser }}</dd></div>
+      <div><dt>Disponíveis para venda</dt><dd>{{ row.HPA_QtdeVagasDisp }}</dd></div><div><dt>Passagens emitidas</dt><dd>{{ row.HPA_QtdePassVendidas }}</dd></div>
+      <div class="stat-total"><dt>Vagas restantes</dt><dd>{{ remaining }}</dd></div>
+    </dl>
+  </section>
+  <section class="panel"><div class="panel-heading"><h2>Resumo financeiro</h2>{{ icon('wallet') }}</div>
+    <dl class="stat-list"><div><dt>Soma líquida das passagens</dt><dd>{{ row.HPA_ValorMovimento|brl }}</dd></div>
+      <div><dt>Taxa da associação</dt><dd>{{ row.HPA_TaxaAssociacao|brl }}</dd></div><div><dt>Taxa adicional</dt><dd>{{ row.HPA_TaxaAdicional|brl }}</dd></div>
+      <div class="stat-total"><dt>A receber</dt><dd>{{ receivable|brl }}</dd></div></dl>
+  </section>
+</div>
+<section class="panel action-panel">
+  <div><h2>Ações do movimento</h2><p>{{ tickets|length }} passagem(ns) no histórico{% if row.caixa %} · Lançamento gerado no caixa{% endif %}</p></div>
+  <div class="button-row">
+    {% if state in ('Liberado','Fechado') %}<a class="button secondary" data-shortcut="F7" href="{{ url_for('movement_print', control=control) }}">{{ icon('print') }} Imprimir resumo</a>{% endif %}
+    {% if state == 'Liberado' %}
+    {{ action_button(url_for('movement_action', control=control, action='fechar'), 'Fechar movimento', 'lock', 'secondary', 'Deseja fechar o movimento e encerrar a venda?', 'F8') }}
+    {% elif state == 'Fechado' and not row.caixa %}
+    {% if receivable > 0 %}<a class="button secondary" data-shortcut="F12" href="{{ url_for('cash_form', control=control) }}">{{ icon('wallet') }} Gerar caixa</a>{% endif %}
+    {{ action_button(url_for('movement_action', control=control, action='cancelar'), 'Cancelar movimento', 'close', 'secondary', 'Confirma o cancelamento do movimento e das passagens emitidas?', 'F10') }}
+    {% elif state == 'Aberto' %}
+    {{ delete_button(url_for('movement_action', control=control, action='excluir'), 'Excluir movimento', 'F3') }}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

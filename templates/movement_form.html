@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf_field, field with context %}
+{% block title %}{{ 'Editar' if row else 'Novo' }} movimento · Sistema de Passagens{% endblock %}
+{% block content %}
+{% set back = url_for('movements') %}
+<a class="back-link" href="{{ back }}">{{ icon('back') }} {{ 'Detalhes do movimento' if row else 'Movimentos de passagens' }}</a>
+<div class="page-heading"><div><h1>{{ 'Editar movimento' if row else 'Novo movimento' }}</h1><p>Informe os dados da viagem, a equipe e a disponibilidade de vagas.</p></div></div>
+{% if error %}<div class="alert erro" role="alert">{{ error }}</div>{% endif %}
+<form method="post" class="panel form-panel" data-movement-form>
+  {{ csrf_field() }}<div class="panel-heading"><h2>Dados da viagem</h2>{% if row %}<span class="vehicle-code">#{{ row.HPA_Controle|control }}</span>{% endif %}</div>
+  <div class="form-grid">
+    {% for f in fields %}
+      {% if f.name == 'HPA_CodgAutorizacao' %}
+      <label class="field"><span>{{ f.label }} <span class="required">*</span></span><select name="{{ f.name }}" required>
+        <option value="">Selecione</option>
+        {% for code, a in authorizations.items() %}<option value="{{ code }}" data-driver="{{ a.AUT_CodgMotorista }}" data-collector="{{ a.AUT_CodgCobrador or '' }}" data-seats="{{ row.HPA_QtdeVagas if row and row.HPA_CodgAutorizacao == code else a.AUT_QtdeVagas }}" {% if code|string == values.get(f.name)|string %}selected{% endif %}>{{ options[f.name][code] }}</option>{% endfor %}
+      </select></label>
+      {% else %}{{ field(f, values.get(f.name,''), options.get(f.name,{})) }}{% endif %}
+    {% endfor %}
+  </div>
+  <div class="availability"><span>{{ icon('users') }} Vagas do veículo <strong data-capacity>—</strong></span><span>Disponíveis para venda <strong data-available>—</strong></span></div>
+  <div class="form-footer"><a class="button secondary" href="{{ back }}">Voltar</a><button class="button primary" type="submit">{{ icon('check') }} Salvar movimento</button></div>
+</form>
+{% endblock %}

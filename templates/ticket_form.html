@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, icon, field, route_choices, payment_choices with context %}
+{% block title %}{{ 'Editar passagem' if ticket else 'Emitir passagem' }} · Sistema de Passagens{% endblock %}
+{% block content %}
+{% set back = url_for('ticket_list', control=row.HPA_Controle, rota=values.get('DPA_CodgRota')) %}
+<a class="back-link" href="{{ back }}" data-shortcut="Escape" aria-keyshortcuts="Escape">{{ icon('back') }} Passagens <kbd>Esc</kbd></a>
+<div class="page-heading"><div><h1>{{ 'Editar passagem' if ticket else 'Emitir passagem' }}</h1><p>Movimento #{{ row.HPA_Controle|control }} · {{ row.HPA_Data|brdate }} às {{ row.HPA_HoraSaida|brtime }}</p></div></div>
+{% if error %}<div class="alert erro" role="alert">{{ error }}</div>{% endif %}
+<form class="panel form-panel" method="post">
+  {{ csrf_field() }}<div class="panel-heading"><h2>Dados da passagem</h2>{% if ticket %}<span class="vehicle-code">{{ ticket.DPA_NoPassagem|control }}</span>{% endif %}</div>
+  <div class="form-grid ticket-options">
+    <div>
+      <h2>Rotas disponíveis</h2>
+      {% if routes %}{{ route_choices(routes, 'DPA_CodgRota', values.get('DPA_CodgRota')) }}
+      {% else %}<p>Nenhuma rota ativa.</p>{% endif %}
+    </div>
+    <div>
+      <h2>Forma de pagamento</h2>
+      {{ payment_choices(values.get('DPA_FormaPagto', '')) }}
+    </div>
+  </div>
+  <div class="form-footer"><a class="button secondary" href="{{ back }}">Voltar</a><button class="button primary" type="submit" {% if not routes %}disabled{% endif %}>{{ icon('check') }} {{ 'Salvar passagem' if ticket else 'Confirmar emissão' }}</button></div>
+</form>
+{% endblock %}

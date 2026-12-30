@@ -1,0 +1,12 @@
+{% from "macros.html" import icon, badge, csrf_field, delete_button, empty with context %}
+{% if tickets %}
+<div class="table-scroll" tabindex="0" aria-label="Tabela de passagens com rolagem horizontal"><table class="tickets-table">
+  <thead><tr>{% if consultation %}<th>Seq.</th>{% endif %}<th>Nº da passagem</th><th>Rota</th><th>Tipo</th><th>Pagamento</th><th class="right">Valor</th><th class="right">Taxa</th><th class="right">Vlr a Pagar</th><th>Situação</th><th>P</th><th>IV</th></tr></thead>
+  <tbody>{% for t in tickets %}<tr>
+    {% if consultation %}<td>{{ t.DPA_Sequencia }}</td>{% endif %}<td>{% if selectable_tickets %}<input type="radio" name="selected-ticket" aria-label="Selecionar passagem {{ t.DPA_NoPassagem }}" data-cancel="{{ url_for('ticket_action',control=control,sequence=t.DPA_Sequencia,action='cancelar') if selling and t.DPA_Situacao == 'Emitida' else '' }}" data-print-url="{{ url_for('ticket_action',control=control,sequence=t.DPA_Sequencia,action='imprimir') if t.DPA_Situacao == 'Emitida' else '' }}" {% if loop.first %}checked{% endif %}> {% endif %}<span class="code-link">{{ t.DPA_NoPassagem|control }}</span></td><td>{{ t.ROT_Descricao }}</td>
+    <td>{{ 'Isento' if t.DPA_TipoPassagem == 2 else 'Normal' }}</td><td>{{ payments.get(t.DPA_FormaPagto,'—') }}</td>
+    <td class="right money">{{ t.DPA_ValorPassagem|brl }}</td><td class="right money">{{ t.DPA_TxCartao|brl }}</td><td class="right money">{{ t.DPA_ValorPagar|brl }}</td><td>{{ badge(t.DPA_Situacao) }}</td>
+    <td>{{ t.DPA_Promocao or '—' }}</td><td>{{ t.DPA_PromocaoIdaVolta or '—' }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}{{ empty('ticket','Nenhuma passagem registrada','As passagens desta viagem serão exibidas aqui.') }}{% endif %}

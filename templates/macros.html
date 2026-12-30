@@ -1,0 +1,109 @@
+{% macro icon(name, extra='') -%}
+<span class="icon icon-{{ name }} {{ extra }}" aria-hidden="true"></span>
+{%- endmacro %}
+{% macro csrf_field() -%}
+<input type="hidden" name="_csrf" value="{{ csrf() }}">
+{% if g.user %}<input type="hidden" name="_empresa" value="{{ g.tenant if g.tenant is not none else '' }}">{% endif %}
+{%- endmacro %}
+{% macro route_choices(routes, name, selected, focus=false) -%}
+<fieldset class="route-choices">
+  <legend class="sr-only">Rota / destino</legend>
+  <div class="route-head" aria-hidden="true"><span>Destino</span><span>Valor</span></div>
+  {% for route in routes %}
+  <label class="route-option">
+    <input type="radio" name="{{ name }}" value="{{ route.id }}" required
+           {% if route.id|string == selected|string %}checked {% if focus %}autofocus{% endif %}{% endif %}>
+    <span>{{ route.ROT_Descricao }}</span>
+    <span class="money">{{ route.ROT_Valor|brl }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}
+{% macro payment_choices(selected=none, disabled=false) -%}
+<div class="payment-grid" role="group" aria-label="Forma de pagamento">
+  {% for code, key in [(1,'F6'), (2,'F7'), (3,'F8'), (4,'F11')] %}
+    {% if selected is none %}
+    <button class="button secondary" type="submit" form="quick-sale" name="DPA_FormaPagto" value="{{ code }}"
+            data-shortcut="{{ key }}" aria-keyshortcuts="{{ key }}" {% if disabled %}disabled{% endif %}>
+      <kbd aria-hidden="true">{{ key }}</kbd> {{ payments[code] }}
+    </button>
+    {% else %}
+    <label class="button secondary">
+      <input type="radio" name="DPA_FormaPagto" value="{{ code }}" required
+             data-shortcut="{{ key }}" aria-keyshortcuts="{{ key }}" {% if code|string == selected|string %}checked{% endif %}>
+      <kbd aria-hidden="true">{{ key }}</kbd> {{ payments[code] }}
+    </label>
+    {% endif %}
+  {% endfor %}
+</div>
+{%- endmacro %}
+{% macro badge(value) -%}
+<span class="badge {{ {'Aberto':'blue', 'Liberado':'green','Fechado':'slate','Cancelado':'red','Cancelada':'red','Emitida':'green','Ativo':'green','Inativo':'slate'}.get(value,'slate') }}"><i></i>{{ value }}</span>
+{%- endmacro %}
+{% macro delete_button(action, label='Excluir registro', shortcut='') -%}
+<form method="post" action="{{ action }}" data-confirm="Confirma a exclusão do registro?" data-delete>
+  {{ csrf_field() }}<input type="hidden" name="_confirmado" value=""><button type="submit" class="icon-button danger" title="{{ label }}" aria-label="{{ label }}" {% if shortcut %}data-shortcut="{{ shortcut }}"{% endif %}>{{ icon('trash') }}</button>
+</form>
+{%- endmacro %}
+{% macro action_button(action, label, symbol, cls='secondary', confirmation='', shortcut='') -%}
+<form method="post" action="{{ action }}" {% if confirmation %}data-confirm="{{ confirmation }}"{% endif %}>
+  {{ csrf_field() }}<button type="submit" class="button {{ cls }}" {% if shortcut %}data-shortcut="{{ shortcut }}"{% endif %}>{{ icon(symbol) }}{{ label }}</button>
+</form>
+{%- endmacro %}
+{% macro field(f, value, options) -%}
+<label class="field {% if f.kind == 'textarea' %}wide{% endif %}">
+  <span>{{ f.label }}{% if f.required %}<span class="required"> *</span>{% endif %}</span>
+  {% if f.kind in ('choice','reference') -%}
+    <select name="{{ f.name }}" {% if f.required %}required{% endif %}>
+      {% if f.kind == 'reference' or not f.required %}<option value="">Selecione</option>{% endif %}
+      {% for code,label in options.items() %}<option value="{{ code }}" {% if code|string == value|string %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {%- elif f.kind == 'textarea' -%}
+    <textarea name="{{ f.name }}" rows="3" {% if f.required %}required{% endif %}>{{ value }}</textarea>
+  {%- else -%}
+    <input name="{{ f.name }}" value="{{ value }}" type="{{ f.kind if f.kind in ('date','time','email') else 'number' if f.kind in ('int','positive','integer32') else 'text' }}"
+      {% if f.kind in ('money','balance') %}inputmode="decimal"{% elif f.kind in ('cpf','cnpj','cep','registration') %}inputmode="numeric"{% endif %}
+      {% if f.kind == 'positive' %}min="1"{% elif f.kind in ('int','integer32') %}min="0"{% endif %}
+      {% if f.required %}required{% endif %}>
+  {%- endif %}
+</label>
+{%- endmacro %}
+{% macro empty(symbol, title, text) -%}
+<div class="empty"><div class="empty-icon">{{ icon(symbol) }}</div><strong>{{ title }}</strong><p>{{ text }}</p></div>
+{%- endmacro %}
+{% macro pager(endpoint, page, count, args, size=20) -%}
+{% if count %}
+<div class="list-footer">
+  <span>{{ (page-1)*size+1 }}–{{ [page*size,count]|min }} de {{ count }} registro{{ 's' if count != 1 }}</span>
+  {% if count > size %}
+  <div class="button-row">
+    {% if page > 1 %}<a class="button secondary small" href="{{ url_for(endpoint, pagina=page-1, **args) }}">Anterior</a>{% endif %}
+    {% if page*size < count %}<a class="button secondary small" href="{{ url_for(endpoint, pagina=page+1, **args) }}">Próxima</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+{% macro movement_table(rows, shortcut=false, selectable=false) -%}
+{% if rows %}
+<div class="table-scroll"><table class="movement-table">
+  <thead><tr><th>Controle</th><th>Data e saída</th><th>Autorização</th><th>Motorista</th><th>Situação</th><th class="right">Valor líquido</th><th class="row-action"><span class="sr-only">Detalhes</span></th></tr></thead>
+  <tbody>{% for r in rows %}<tr {% if selectable %}data-movement-row{% endif %}>
+    <td>{% if selectable %}<input type="radio" name="movimento" value="{{ r.HPA_Controle }}" aria-label="Selecionar movimento {{ r.HPA_Controle }}" {% if loop.first %}checked{% endif %}>{% endif %}<a class="code-link" href="{{ url_for('ticket_list', control=r.HPA_Controle) }}">#{{ r.HPA_Controle|control }}</a></td>
+    <td><strong class="table-main">{{ r.HPA_Data|brdate }}</strong><span class="table-sub">{{ r.HPA_HoraSaida|brtime }}</span></td>
+    <td><span class="vehicle-code">{{ r.autorizacao }}</span></td><td>{{ r.HPA_NomeMotorista }}</td>
+    <td>{{ badge(r.HPA_Situacao) }}</td><td class="right money">{{ r.HPA_ValorMovimento|brl }}</td>
+    <td class="row-action"><a class="icon-button" aria-label="Abrir movimento {{ r.HPA_Controle }}" title="Abrir movimento" href="{{ url_for('ticket_list', control=r.HPA_Controle) }}">{{ icon('chevron') }}</a></td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}{{ empty('calendar','Nenhum movimento encontrado','Crie um movimento ou ajuste os filtros da consulta.') }}{% endif %}
+{%- endmacro %}
+
+{% macro record_nav(endpoint, page, count, filters, size, sizes, route_args={}) %}
+  <nav class="movement-nav" aria-label="Navegação de registros">
+    <form method="get">{% for key,value in filters.items() if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <label>Registros por página <select name="quantidade" onchange="this.form.requestSubmit()">{% for n in sizes %}<option {% if n == size %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+    </form>
+    {{ pager(endpoint, page, count, dict(filters, quantidade=size, **route_args), size) }}
+  </nav>
+{% endmacro %}

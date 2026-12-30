@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf_field with context %}
+{% block title %}Entrar · Sistema de Passagens{% endblock %}
+{% block standalone %}
+<main class="login-page">
+  <section class="login-hero">
+    <div class="login-brand"><span class="brand-mark">{{ icon('ticket') }}</span> Sistema de Passagens</div>
+    <div class="login-hero-copy"><div class="hero-line"></div><h1>Gestão de passagens e viagens</h1><p>Acompanhe as saídas, emita passagens e gerencie a operação de cada empresa.</p></div>
+  </section>
+  <section class="login-body">
+    <form class="login-form" method="post">
+      {{ csrf_field() }}
+      <h2>Acesse sua conta</h2><p>Entre para selecionar a empresa e acessar o sistema.</p>
+      {% if error %}<div class="alert erro" role="alert">{{ error }}</div>{% endif %}
+      <label class="field"><span>Usuário</span><input name="login" autocomplete="username" required autofocus></label>
+      <label class="field"><span>Senha</span><div class="password-input"><input name="senha" type="password" autocomplete="current-password" required><button type="button" class="icon-button" data-password aria-label="Mostrar senha">{{ icon('eye') }}</button></div></label>
+      <button class="button primary login-submit" type="submit">Entrar {{ icon('arrow') }}</button>
+      {% if demo %}<div class="demo-box"><strong>Ambiente de demonstração</strong><p>Usuário <code>admin</code> ou <code>operador</code><br>Senha <code>Passagens2026!</code></p></div>{% endif %}
+    </form>
+  </section>
+</main>
+{% endblock %}

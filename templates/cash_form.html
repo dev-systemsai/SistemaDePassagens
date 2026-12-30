@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf_field, icon with context %}
+{% block title %}Gerar caixa · Sistema de Passagens{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ back }}">{{ icon('back') }} {{ 'Movimentos de passagens' if request.view_args.control else 'Caixa' }}</a>
+<div class="page-heading"><div><h1>Gerar movimento de caixa</h1><p>Informe o período e a conta para receber o total diário dos seus movimentos fechados.</p></div></div>
+<form class="panel form-panel" method="post">
+  {{ csrf_field() }}<div class="panel-heading"><h2>Dados do lançamento</h2></div>
+  <div class="form-grid">
+    {% for name,label in [('inicio','Data inicial'),('fim','Data final')] %}
+    <label class="field"><span>{{ label }}</span><input type="date" name="{{ name }}" required value="{{ request.form.get(name,movement_date) }}"></label>
+    {% endfor %}
+    <label class="field"><span>Conta <span class="required">*</span></span><select name="conta" required><option value="">Selecione</option>{% for a in accounts %}<option value="{{ a.id }}" {% if request.form.get("conta") == a.id|string %}selected{% endif %}>{{ a.CON_DESCRICAO }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="form-footer"><a class="button secondary" href="{{ back }}" data-shortcut="Escape">Esc · Sair</a><button class="button primary" type="submit" data-shortcut="F11">{{ icon('check') }} F11 · Gerar movimento</button></div>
+</form>
+{% endblock %}
